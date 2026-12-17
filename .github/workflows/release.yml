@@ -1,0 +1,35 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check version and test
+        run: |
+          test "$GITHUB_REF_NAME" = "$(cat VERSION)"
+          go mod verify
+          go vet ./...
+          go test -race ./...
+      - name: Build and verify all six archives
+        run: |
+          sh scripts/release.sh
+          cd dist
+          sha256sum -c *.sha256
+      - name: Publish downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Drone MCP for Codex $GITHUB_REF_NAME" \
+            --notes "Windows 下载 zip，macOS 下载 darwin，Linux 下载 linux。Intel 和 AMD 选 amd64，Apple 芯片和其他 ARM64 设备选 arm64。解压后用 Codex 打开目录并说「帮我安装这个项目」。" \
+            dist/*.tar.gz dist/*.zip dist/*.sha256

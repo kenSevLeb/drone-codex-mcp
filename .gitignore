@@ -1,0 +1,43 @@
+# 本地凭据和配置，保留 config.example.yaml
+/.drone-mcp/
+/config.yaml
+/config.yml
+/config.yaml.lock
+/config.local.yaml
+/config.local.yml
+/.config-*
+.env
+.env.*
+!.env.example
+
+# Go 编译、测试和性能分析产物
+/drone-mcp
+/drone-mcp.exe
+/bin/
+*.test
+*.test.exe
+*.prof
+/coverage.out
+/coverage.html
+/coverage/
+/go.work
+/go.work.sum
+
+# 本地打包文件
+/*.zip
+/*.tar.gz
+
+# 发布文件由 GitHub Actions 上传到 Releases
+/dist/
+
+# 编辑器、系统和临时文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+*.log
+*.tmp

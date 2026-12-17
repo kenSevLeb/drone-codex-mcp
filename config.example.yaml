@@ -1,0 +1,10 @@
+# 使用 Codex 引导配置即可。这里只展示格式，不提供默认服务器。
+servers: []
+projects: []
+# servers:
+#   - url: https://ci.example.com
+#     token: ""
+# projects:
+#   - remote: git.example.com/team/app
+#     server: https://ci.example.com
+#     repo: team/app
