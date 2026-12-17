@@ -2,8 +2,18 @@ name: Release
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['.github/release-request']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing version tag to publish
+        required: true
 permissions:
   contents: write
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -11,12 +21,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Select existing version tag
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="$REQUESTED"
+          elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag=$(cat .github/release-request)
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
       - name: Check version and test
         run: |
-          test "$GITHUB_REF_NAME" = "$(cat VERSION)"
+          test "$RELEASE_TAG" = "$(cat VERSION)"
           go mod verify
           go vet ./...
           go test -race ./...
@@ -29,7 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "Drone MCP for Codex $GITHUB_REF_NAME" \
+          gh release create "$RELEASE_TAG" --verify-tag \
+            --title "Drone MCP for Codex $RELEASE_TAG" \
             --notes "Windows 下载 zip，macOS 下载 darwin，Linux 下载 linux。Intel 和 AMD 选 amd64，Apple 芯片和其他 ARM64 设备选 arm64。解压后用 Codex 打开目录并说「帮我安装这个项目」。" \
             dist/*.tar.gz dist/*.zip dist/*.sha256
